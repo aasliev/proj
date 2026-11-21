@@ -22,6 +22,25 @@ time and whether specs are loaded, plus a text search. The filters are kept in t
 (for example `index.html#system=Brakes&time=120`), so a filtered view can be bookmarked or shared. Each page in `site/dist/jobs/` also works on
 its own. `site/dist/` is not committed: build it after cloning.
 
+## One file for a phone
+
+```
+node site/bundle.mjs            # site/dist/car-fixes.html: every job, private ones included (your own use only)
+node site/bundle.mjs --public   # site/dist/car-fixes-public.html: leaves out private jobs
+```
+
+The catalog, the symptom guide and every job in one HTML file that needs no internet. Jobs open
+full screen inside it, and the phone's back button (or "All jobs") returns to the list with its
+filters. Drawings and code shared by several jobs are stored once to keep the file small.
+
+- **Android:** copy the file to the phone and open it in Chrome (from the Files app, "Open with",
+  then Chrome).
+- **iPhone:** the Files app's preview shows HTML but may not run its scripts, so the buttons
+  won't work there. Open it in an app that runs JavaScript in local HTML files, or use a hosted
+  copy of the public file instead.
+- Progress is saved in the browser where the file is opened. Some phones open local files in a
+  way that doesn't keep saved data between visits: use **Export measurements** to keep a copy.
+
 ## Jobs
 
 | Job | Status | Source |

@@ -14,7 +14,7 @@ const PUBLIC = process.argv.includes("--public");
 const theme = process.argv.includes("--dark") ? "dark" : "light";
 const OUT = join(HERE, "dist");
 
-rmSync(OUT, { recursive: true, force: true });
+rmSync(join(OUT, "jobs"), { recursive: true, force: true }); // keeps the single-file bundles from bundle.mjs
 mkdirSync(join(OUT, "jobs"), { recursive: true });
 
 const listed = [];

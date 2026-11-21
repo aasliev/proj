@@ -24,11 +24,12 @@ export function checkJob(meta, data) {
   }
 }
 
-export function jobPage(meta, data, { theme = "light", back = "" } = {}) {
+export function jobPage(meta, data, { theme = "light", back = "", parts = false } = {}) {
   checkJob(meta, data);
   const job = { id: meta.id, title: meta.title, vehicleLine: meta.vehicleLine, source: meta.source, storageKey: meta.storageKey, status: meta.status };
   const CSS = readFileSync(join(RUNTIME, "game.css"), "utf8");
-  const GAME = readFileSync(join(RUNTIME, "game.js"), "utf8").replace("__DATA__", JSON.stringify({ job, ...data }));
+  const RUNTIME_JS = readFileSync(join(RUNTIME, "game.js"), "utf8");
+  const GAME = RUNTIME_JS.replace("__DATA__", () => JSON.stringify({ job, ...data }));
   const kicker = [meta.vehicleLine, meta.status === "draft" ? "draft" : ""].filter(Boolean).join(" · ");
   const legal = meta.legal || `Practice tool. Values come from: ${meta.source.name}. Check every value against your own source before you work on the car. Progress and measurements are saved in this browser only; export them to keep a copy.`;
   const body = `<div class="rb iso-figure">
@@ -48,6 +49,8 @@ export function jobPage(meta, data, { theme = "light", back = "" } = {}) {
   <p class="rb-legal">${esc(legal)}</p>
   <div class="rb-print" data-print></div>
 </div>`;
+  // For the single-file bundle: the page without its data, and the data on its own.
+  if (parts) return { css: CSS, body, runtime: RUNTIME_JS, data: { job, ...data } };
   return k.pageHtml({ title: meta.title, theme, body: `<style>${CSS}</style>${body}`, script: GAME, width: 1180 });
 }
 
@@ -58,7 +61,7 @@ const TIMES = [["any", "Any time"], ["30", "Up to 30 min"], ["120", "Up to 2 h"]
 const levelsOf = (difficulty) => LEVELS.map(([id]) => id).filter((id) => difficulty.toLowerCase().includes(id));
 const carOf = (v) => `${v.make} ${v.model}${v.generation ? ` (${v.generation})` : ""}`;
 
-export function catalogPage(jobs, { theme = "light", title = "Car fixes", symptoms = false } = {}) {
+export function catalogPage(jobs, { theme = "light", title = "Car fixes", symptoms = false, symptomsHref = "symptoms.html", hashPrefix = "#", parts = false } = {}) {
   const byCar = new Map();
   for (const job of jobs) {
     const car = carOf(job.meta.vehicle);
@@ -123,6 +126,7 @@ export function catalogPage(jobs, { theme = "light", title = "Car fixes", sympto
 @media (max-width:600px){.cat-label{min-width:100%}}`;
 
   const script = `
+const PREFIX = ${JSON.stringify(hashPrefix)};
 const root = document.querySelector(".cat");
 const cards = [...root.querySelectorAll("[data-job]")];
 const search = root.querySelector("[data-search]");
@@ -132,7 +136,8 @@ const empty = root.querySelector("[data-empty]");
 // State: a set of picked values per chip group, plus the search text. Empty set = no filter.
 const state = { type: new Set(), car: new Set(), system: new Set(), level: new Set(), time: new Set(), status: new Set(), q: "" };
 function read() {
-  const params = new URLSearchParams(location.hash.slice(1));
+  // The filters live in the URL hash after PREFIX ("#" on its own page, "#/?" in the bundle).
+  const params = new URLSearchParams(location.hash.startsWith(PREFIX) ? location.hash.slice(PREFIX.length) : "");
   for (const key of ["type", "car", "system", "level", "time", "status"]) state[key] = new Set((params.get(key) || "").split(",").filter(Boolean));
   state.q = params.get("q") || "";
 }
@@ -141,7 +146,7 @@ function write() {
   for (const key of ["type", "car", "system", "level", "time", "status"]) if (state[key].size) params.set(key, [...state[key]].join(","));
   if (state.q) params.set("q", state.q);
   const hash = params.toString();
-  history.replaceState(null, "", hash ? "#" + hash : location.pathname + location.search);
+  history.replaceState(null, "", hash ? PREFIX + hash : PREFIX === "#" ? location.pathname + location.search : "#/");
 }
 const timeOk = (minutes) => {
   const t = [...state.time][0];
@@ -195,12 +200,13 @@ search.addEventListener("input", () => { state.q = search.value.trim(); write();
 window.addEventListener("hashchange", () => { read(); apply(); });
 read(); apply();`;
 
-  const body = `<div class="cat"><h1>${esc(title)}</h1><p class="cat-lede">Step-by-step trainers for car repairs. Practice a job on screen first, with the torques, sequences and checks quizzed, then take the Garage checklist to the car.</p>${symptoms ? `<p class="cat-links"><a href="symptoms.html">Something wrong with the car? Start from the symptom →</a></p>` : ""}${filters}${sections || "<p>No jobs in this build.</p>"}<p class="cat-empty" data-empty hidden>No jobs match these filters. <button type="button" class="cat-clear" data-clear>Clear filters</button></p><p class="cat-foot">Always check values against the source each job names. Jobs marked Draft have the procedure but no specs loaded yet.</p></div>`;
+  const body = `<div class="cat"><h1>${esc(title)}</h1><p class="cat-lede">Step-by-step trainers for car repairs. Practice a job on screen first, with the torques, sequences and checks quizzed, then take the Garage checklist to the car.</p>${symptoms ? `<p class="cat-links"><a href="${esc(symptomsHref)}">Something wrong with the car? Start from the symptom →</a></p>` : ""}${filters}${sections || "<p>No jobs in this build.</p>"}<p class="cat-empty" data-empty hidden>No jobs match these filters. <button type="button" class="cat-clear" data-clear>Clear filters</button></p><p class="cat-foot">Always check values against the source each job names. Jobs marked Draft have the procedure but no specs loaded yet.</p></div>`;
+  if (parts) return { css, body, script: jobs.length ? script : "" };
   return k.pageHtml({ title, theme, body: `<style>${css}</style>${body}`, script: jobs.length ? script : "", width: 1000 });
 }
 
 // The symptom guide: symptom → checks first → likely causes → links to the jobs in this build.
-export function symptomsPage(symptoms, areas, jobs, { theme = "light" } = {}) {
+export function symptomsPage(symptoms, areas, jobs, { theme = "light", backHref = "index.html", parts = false } = {}) {
   const byId = new Map(jobs.map((j) => [j.meta.id, j]));
   const link = (id) => (byId.has(id) ? `<a class="sy-job" href="${esc(byId.get(id).href)}">${esc(byId.get(id).meta.title)}</a>` : "");
   const card = (s) => {
@@ -251,6 +257,7 @@ function apply() {
   none.hidden = shown > 0;
 }
 q.addEventListener("input", apply);`;
-  const body = `<div class="sy"><p><a class="sy-back" href="index.html">← All jobs</a></p><h1>Diagnose by symptom</h1><p class="sy-lede">Find what you notice, check the simple things first, then go to the job for each likely cause. These are common causes for the Audi A4 (B8) 2.0 TFSI, not a diagnosis: read the fault codes and check before you replace parts.</p><input type="search" class="sy-search" data-q placeholder="noise, brakes, warning light…" aria-label="Search symptoms">${sections}<p class="sy-none" data-none hidden>No symptoms match.</p><p class="sy-foot">Red cards mean stop driving until it's checked. Some causes link to no job yet.</p></div>`;
+  const body = `<div class="sy"><p><a class="sy-back" href="${esc(backHref)}">← All jobs</a></p><h1>Diagnose by symptom</h1><p class="sy-lede">Find what you notice, check the simple things first, then go to the job for each likely cause. These are common causes for the Audi A4 (B8) 2.0 TFSI, not a diagnosis: read the fault codes and check before you replace parts.</p><input type="search" class="sy-search" data-q placeholder="noise, brakes, warning light…" aria-label="Search symptoms">${sections}<p class="sy-none" data-none hidden>No symptoms match.</p><p class="sy-foot">Red cards mean stop driving until it's checked. Some causes link to no job yet.</p></div>`;
+  if (parts) return { css, body, script };
   return k.pageHtml({ title: "Diagnose by symptom", theme, body: `<style>${css}</style>${body}`, script, width: 820 });
 }
