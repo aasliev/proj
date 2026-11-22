@@ -51,10 +51,10 @@ const STEPS = [
     figure: "battery",
     focus: ["battery"],
     ref: "",
-    say: "Disconnecting the battery can reset the radio, clock, window one-touch settings and stored faults. Have the radio code if your car needs one. Battery acid burns and a shorted battery can spark: wear eye protection and remove rings and watches.",
+    say: "Disconnecting the battery can reset the clock, the windows' one-touch function and stored faults. Some radios also lock with an anti-theft PIN, the radio code, and show \"SAFE\" or \"CODE\" until it is entered; many B8s don't ask for one. Battery acid burns and a shorted battery can spark: wear eye protection and remove rings and watches.",
     tasks: [
       { type: "variant", keys: ["type"] },
-      { type: "check", items: ["New battery of the same type and size, and capacity (Ah) and cold-cranking rating (A) as your source specifies (spec not loaded)", "Battery location and any covers found in your source (spec not loaded)", "Radio code to hand if needed", "Ignition off, key out of the car, all doors closed and locks working"] },
+      { type: "check", items: ["New battery of the same type and size, and capacity (Ah) and cold-cranking rating (A) as your source specifies (spec not loaded)", "Battery location and any covers found in your source (spec not loaded)", "Radio code to hand, in case the radio asks for it after reconnecting (look for a code card in the owner's manual wallet or service book; a dealer can look it up from the radio's serial number)", "Ignition off, key out of the car, all doors closed and locks working"] },
     ],
   },
   {
@@ -123,7 +123,7 @@ const STEPS = [
     focus: ["battery"],
     ref: "",
     say: "Many modern Audis manage charging by the battery's age and type, and need a new battery registered with a diagnostic tool, or they keep charging it as if it were the old one. Check your source for this car.",
-    tasks: [{ type: "check", items: ["New battery registered with a diagnostic tool, if your source requires it", "Clock and radio set", "Windows' one-touch function relearned, as the owner's manual describes", "Old battery returned to the seller or a recycling point"] }],
+    tasks: [{ type: "check", items: ["New battery registered with a diagnostic tool, if your source requires it", "Radio works (enter the radio code if it shows \"SAFE\" or \"CODE\"); clock set", "Windows' one-touch function relearned, as the owner's manual describes", "Old battery returned to the seller or a recycling point"] }],
   },
 ];
 
