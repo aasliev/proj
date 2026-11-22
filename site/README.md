@@ -35,9 +35,11 @@ filters. Drawings and code shared by several jobs are stored once to keep the fi
 
 - **Android:** copy the file to the phone and open it in Chrome (from the Files app, "Open with",
   then Chrome).
-- **iPhone:** the Files app's preview shows HTML but may not run its scripts, so the buttons
-  won't work there. Open it in an app that runs JavaScript in local HTML files, or use a hosted
-  copy of the public file instead.
+- **iPhone:** iOS shows a downloaded HTML file as code instead of running it. Use a web page
+  instead: `node site/bundle.mjs --artifact` writes `site/dist/artifact/` (a page plus
+  `bundle.json`) for publishing as a private claude.ai page, opened in Safari. There, Export shows
+  the readings as text to copy (downloads are blocked), Print is hidden, and links use plain
+  `#names` such as `#job-a4-b8-oil-change`.
 - Progress is saved in the browser where the file is opened. Some phones open local files in a
   way that doesn't keep saved data between visits: use **Export measurements** to keep a copy.
 

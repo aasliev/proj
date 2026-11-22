@@ -114,3 +114,5 @@
 .rb-draft strong{color:var(--rb-warn)}
 .rb-back{font:12px var(--anatomy-mono);color:var(--anatomy-muted);text-decoration:none}
 .rb-back:hover{color:var(--anatomy-strong)}
+.rb-log{margin-top:12px;display:grid;gap:8px}
+.rb-log textarea{width:100%;font:12px/1.4 var(--anatomy-mono);padding:8px;border-radius:6px;border:1px solid var(--anatomy-faint);background:var(--anatomy-card);color:var(--anatomy-strong)}

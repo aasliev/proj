@@ -24,9 +24,9 @@ export function checkJob(meta, data) {
   }
 }
 
-export function jobPage(meta, data, { theme = "light", back = "", parts = false } = {}) {
+export function jobPage(meta, data, { theme = "light", back = "", parts = false, env } = {}) {
   checkJob(meta, data);
-  const job = { id: meta.id, title: meta.title, vehicleLine: meta.vehicleLine, source: meta.source, storageKey: meta.storageKey, status: meta.status };
+  const job = { id: meta.id, title: meta.title, vehicleLine: meta.vehicleLine, source: meta.source, storageKey: meta.storageKey, status: meta.status, ...(env ? { env } : {}) };
   const CSS = readFileSync(join(RUNTIME, "game.css"), "utf8");
   const RUNTIME_JS = readFileSync(join(RUNTIME, "game.js"), "utf8");
   const GAME = RUNTIME_JS.replace("__DATA__", () => JSON.stringify({ job, ...data }));
@@ -137,6 +137,7 @@ const empty = root.querySelector("[data-empty]");
 const state = { type: new Set(), car: new Set(), system: new Set(), level: new Set(), time: new Set(), status: new Set(), q: "" };
 function read() {
   // The filters live in the URL hash after PREFIX ("#" on its own page, "#/?" in the bundle).
+  if (PREFIX === null) return; // filters not kept in the address (embedded viewer)
   const params = new URLSearchParams(location.hash.startsWith(PREFIX) ? location.hash.slice(PREFIX.length) : "");
   for (const key of ["type", "car", "system", "level", "time", "status"]) state[key] = new Set((params.get(key) || "").split(",").filter(Boolean));
   state.q = params.get("q") || "";
@@ -146,6 +147,7 @@ function write() {
   for (const key of ["type", "car", "system", "level", "time", "status"]) if (state[key].size) params.set(key, [...state[key]].join(","));
   if (state.q) params.set("q", state.q);
   const hash = params.toString();
+  if (PREFIX === null) return;
   history.replaceState(null, "", hash ? PREFIX + hash : PREFIX === "#" ? location.pathname + location.search : "#/");
 }
 const timeOk = (minutes) => {

@@ -3,6 +3,8 @@
 const D = __DATA__;
 const J = D.job;
 const STORE = J.storageKey || `carfix:${J.id}:v1`;
+// What the page it runs in allows: an embedded viewer may block downloads and printing.
+const ENV = J.env || {};
 const root = document.querySelector(".rb");
 const figBox = root.querySelector("[data-figure]");
 const card = root.querySelector("[data-card]");
@@ -389,12 +391,26 @@ root.addEventListener("click", (event) => {
   if (t.dataset.action === "export") return exportLog();
   if (t.dataset.action === "print") return window.print();
   if (t.dataset.action === "reset") {
-    if (confirm("Clear all progress, answers and measurements for this job saved in this browser?")) {
-      S = blank();
-      save();
-      render(true);
+    // Two taps instead of confirm(), which some viewers (embedded pages) never show.
+    if (!t.dataset.armed) {
+      t.dataset.armed = "1";
+      t.dataset.label = t.textContent;
+      t.textContent = "Tap again to clear all progress";
+      setTimeout(() => { if (t.dataset.armed) { delete t.dataset.armed; t.textContent = t.dataset.label; } }, 4000);
+      return;
     }
+    delete t.dataset.armed;
+    t.textContent = t.dataset.label;
+    S = blank();
+    save();
+    render(true);
   }
+  if (t.dataset.action === "copy-log") {
+    const box = root.querySelector("[data-log] textarea");
+    box.select();
+    navigator.clipboard?.writeText(box.value).then(() => { t.textContent = "Copied"; }, () => { t.textContent = "Selected: copy it with your phone's Copy"; });
+  }
+  if (t.dataset.action === "close-log") root.querySelector("[data-log]")?.remove();
 });
 root.addEventListener("keydown", (event) => {
   if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-order]")) {
@@ -430,7 +446,19 @@ function exportLog() {
     }
     out.steps.push(entry);
   }
-  const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+  const text = JSON.stringify(out, null, 2);
+  // Where downloads are blocked (an embedded page), show the log to copy instead.
+  if (ENV.download === false) {
+    root.querySelector("[data-log]")?.remove();
+    const panel = document.createElement("div");
+    panel.className = "rb-log";
+    panel.dataset.log = "";
+    panel.innerHTML = `<p class="rb-help">Your measurements as text. Copy them into a note or an email to keep them.</p><textarea readonly rows="10" aria-label="Measurement log"></textarea><div class="rb-row"><button type="button" class="rb-btn" data-action="copy-log">Copy</button><button type="button" class="rb-btn" data-action="close-log">Close</button></div>`;
+    panel.querySelector("textarea").value = text;
+    root.querySelector(".rb-actions").after(panel);
+    return;
+  }
+  const blob = new Blob([text], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = `${J.id}-log.json`;
@@ -458,4 +486,5 @@ function printSheet() {
 }
 window.addEventListener("beforeprint", printSheet);
 
+if (ENV.print === false) root.querySelector('[data-action="print"]')?.remove();
 render(true);
