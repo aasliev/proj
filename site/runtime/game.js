@@ -193,8 +193,8 @@ function choiceView(step, task) {
   const picked = S.answers[`${k}#picked`];
   return `<div class="rb-q"><p>${esc(task.q)}</p><div class="rb-options rb-col">${task.options.map((o, i) => {
     const state = picked === i ? (o.ok ? "right" : "wrong") : answer === "ok" && o.ok ? "right" : "";
-    return `<button type="button" class="rb-opt" data-choice="${k}" data-i="${i}" ${state ? `data-state="${state}"` : ""} ${answer === "ok" ? "disabled" : ""}>${esc(o.text)}</button>`;
-  }).join("")}</div>${picked !== undefined ? `<p class="rb-why" data-state="${task.options[picked].ok ? "right" : "wrong"}">${esc(task.options[picked].why)}</p>` : ""}</div>`;
+    return `<button type="button" class="rb-opt" data-choice="${k}" data-i="${i}" ${state ? `data-state="${state}"` : ""} ${answer === "ok" ? "disabled" : ""}>${esc(o.text)}${state ? `<span class="rb-mark" aria-hidden="true">${state === "right" ? "✓" : "✗"}</span>` : ""}</button>`;
+  }).join("")}</div>${picked !== undefined ? `<p class="rb-why" data-state="${task.options[picked].ok ? "right" : "wrong"}"><b>${task.options[picked].ok ? "Correct." : "Not quite."}</b> ${esc(task.options[picked].why)}</p>` : ""}</div>`;
 }
 // Outlines for bolt-order diagrams, in a 300 × 300 box.
 const OUTLINES = {
@@ -231,7 +231,7 @@ function orderView(step, task) {
 }
 function boltMark(k, b, i, x, y, got) {
   const known = garage() || got.includes(b.n);
-  return `<g class="rb-bolt" data-order="${k}" data-n="${b.n}" ${known ? "data-on" : ""} tabindex="0" role="button" aria-label="${known ? `Bolt ${b.n}` : "Bolt"}"><circle cx="${x}" cy="${y}" r="11"/>${known ? `<text x="${x}" y="${y + 4}">${b.n}</text>` : ""}</g>`;
+  return `<g class="rb-bolt" data-order="${k}" data-n="${b.n}" ${known ? "data-on" : ""} tabindex="0" role="button" aria-label="${known ? `Bolt ${b.n}` : "Bolt"}"><circle cx="${x}" cy="${y}" r="16"/>${known ? `<text x="${x}" y="${y + 4.5}">${b.n}</text>` : ""}</g>`;
 }
 function torqueView(step, task) {
   const k = key(step, task);
@@ -279,7 +279,7 @@ function render(fresh = false) {
   list.innerHTML = D.groups.map((g) => {
     const items = all.map((s, i) => [s, i]).filter(([s]) => s.group === g.id);
     if (!items.length) return "";
-    return `<div class="rb-group"><h3>${esc(g.name)}</h3><ol>${items.map(([s, i]) => `<li><button type="button" class="rb-step" data-jump="${i}" ${i === S.step ? "aria-current=\"step\"" : ""} ${S.done[s.id] ? "data-done" : ""}><span class="rb-dot" aria-hidden="true"></span>${esc(s.title)}</button></li>`).join("")}</ol></div>`;
+    return `<div class="rb-group"><h3>${esc(g.name)}</h3><ol>${items.map(([s, i]) => `<li><button type="button" class="rb-step" data-jump="${i}" ${i === S.step ? "aria-current=\"step\"" : ""} ${S.done[s.id] ? "data-done" : ""}><span class="rb-dot" aria-hidden="true"></span>${esc(s.title)}${S.done[s.id] ? `<span class="rb-sr"> (done)</span>` : ""}</button></li>`).join("")}</ol></div>`;
   }).join("");
   const count = all.filter((s) => S.done[s.id]).length;
   bar.style.setProperty("--p", `${(count / all.length) * 100}%`);

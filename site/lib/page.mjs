@@ -37,6 +37,7 @@ export function jobPage(meta, data, { theme = "light", back = "", parts = false,
   <header class="rb-top">
     <div class="rb-title"><p class="rb-kicker">${esc(kicker)}</p><h1>${esc(meta.title)}</h1></div>
     <div class="rb-modes" role="group" aria-label="Mode"><button type="button" class="rb-mode" data-mode="game">Practice</button><button type="button" class="rb-mode" data-mode="garage">Garage</button></div>
+    <p class="rb-modehint">Practice quizzes you. Garage shows every value as a checklist.</p>
     <div class="rb-progress"><div class="rb-bar" data-bar aria-hidden="true"></div><p class="rb-readout" data-readout aria-live="polite"></p></div>
   </header>
   ${meta.draftNote ? `<p class="rb-draft"><strong>Draft.</strong> ${esc(meta.draftNote.replace(/^Draft:\s*/, ""))}</p>` : ""}
@@ -83,43 +84,53 @@ export function catalogPage(jobs, { theme = "light", title = "Car fixes", sympto
   const chips = (group, items, multi = true) => `<div class="cat-chips" role="group" aria-label="${esc(group.label)}" data-group="${group.id}" data-multi="${multi ? 1 : 0}"><span class="cat-label">${esc(group.label)}</span>${items.map(([id, label, n]) => `<button type="button" class="cat-chip" data-value="${esc(id)}" aria-pressed="false">${esc(label)}${n !== undefined ? ` <span class="cat-n">${n}</span>` : ""}</button>`).join("")}</div>`;
   const filters = jobs.length ? `<div class="cat-filters">
   <label class="cat-search"><span class="cat-label">Search</span><input type="search" data-search placeholder="oil, brakes, battery…" autocomplete="off"></label>
+  <details class="cat-more" data-more><summary><span data-more-label>Filters</span></summary><div class="cat-groups">
   ${cars.length > 1 ? chips({ id: "car", label: "Car" }, cars.map((c) => [c, c, count((j) => [carOf(j.meta.vehicle)])(c)])) : ""}
   ${jobs.some((j) => j.meta.commonProblem) ? chips({ id: "type", label: "Type" }, [["problem", "Common problems", jobs.filter((j) => j.meta.commonProblem).length]]) : ""}
   ${chips({ id: "system", label: "System" }, systems.map((x) => [x, x, count((j) => [j.meta.system])(x)]))}
   ${chips({ id: "level", label: "Difficulty" }, LEVELS.map(([id, label]) => [id, label, count((j) => levelsOf(j.meta.difficulty))(id)]))}
   ${chips({ id: "time", label: "Time" }, TIMES.map(([id, label]) => [id, label]), false)}
   ${chips({ id: "status", label: "Specs" }, [["ready", "Specs loaded", count((j) => [j.meta.status])("ready")], ["draft", "Drafts", count((j) => [j.meta.status])("draft")]])}
+  </div></details>
   <p class="cat-result"><span data-result aria-live="polite"></span> <button type="button" class="cat-clear" data-clear hidden>Clear filters</button></p>
 </div>` : "";
 
   const css = `
+.iso[data-theme="light"]{--anatomy-muted:#6b6b70}
+.cat-more summary{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--anatomy-lo);border-radius:999px;cursor:pointer;list-style:none;font:13px/1 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);-webkit-tap-highlight-color:transparent}
+.cat-more summary::-webkit-details-marker{display:none}
+.cat-more summary::after{content:"";width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.cat-more[open] summary::after{transform:translateY(2px) rotate(225deg)}
+.cat-more summary:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px}
+.cat-groups{display:grid;gap:10px;margin-top:12px}
 .cat h1{font:600 26px/1.2 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);margin:0 0 6px}
 .cat-lede{color:var(--anatomy-text);max-width:60ch;margin:0 0 22px;line-height:1.55}
 .cat-links{margin:-8px 0 18px}
-.cat-links a{font-weight:600;color:var(--anatomy-strong)}
+.cat-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--anatomy-strong)}
 .cat-filters{display:grid;gap:10px;padding:14px 16px;border:1px solid var(--anatomy-faint);border-radius:10px;background:var(--anatomy-card);margin-bottom:8px}
 .cat-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .cat-label{font:11px/1.4 var(--anatomy-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--anatomy-muted);min-width:88px}
-.cat-chip{font:12px/1 ui-sans-serif,system-ui,sans-serif;padding:7px 10px;border-radius:999px;border:1px solid var(--anatomy-faint);background:none;color:var(--anatomy-text);cursor:pointer}
-.cat-chip:hover{border-color:var(--anatomy-muted)}
+.cat-chip{font:13px/1 ui-sans-serif,system-ui,sans-serif;min-height:44px;padding:7px 14px;-webkit-tap-highlight-color:transparent;border-radius:999px;border:1px solid var(--anatomy-faint);background:none;color:var(--anatomy-text);cursor:pointer}
+@media (hover:hover){.cat-chip:hover{border-color:var(--anatomy-muted)}}
 .cat-chip[aria-pressed="true"]{background:var(--anatomy-strong);border-color:var(--anatomy-strong);color:var(--anatomy-page)}
 .cat-chip:focus-visible,.cat-clear:focus-visible,.cat-search input:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px}
 .cat-n{font:10px var(--anatomy-mono);opacity:.7;margin-left:2px}
 .cat-search{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.cat-search input{flex:1;min-width:0;width:100%;max-width:360px;font:14px ui-sans-serif,system-ui,sans-serif;padding:8px 10px;border-radius:7px;border:1px solid var(--anatomy-faint);background:var(--anatomy-page);color:var(--anatomy-strong)}
+.cat-search input{flex:1;min-width:0;width:100%;max-width:360px;min-height:44px;font:16px ui-sans-serif,system-ui,sans-serif;padding:8px 10px;border-radius:7px;border:1px solid var(--anatomy-faint);background:var(--anatomy-page);color:var(--anatomy-strong)}
 .cat-result{margin:2px 0 0;font:12px var(--anatomy-mono);color:var(--anatomy-muted)}
-.cat-clear{font:12px var(--anatomy-mono);background:none;border:0;padding:0 0 0 8px;color:var(--anatomy-strong);text-decoration:underline;cursor:pointer}
+.cat-clear{font:12px var(--anatomy-mono);background:none;border:0;min-height:44px;padding:0 0 0 8px;color:var(--anatomy-strong);text-decoration:underline;cursor:pointer}
 .cat-car h2{font:11px/1.4 var(--anatomy-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--anatomy-muted);margin:24px 0 10px}
 .cat-jobs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px}
 .cat-job{display:flex;flex-direction:column;gap:6px;height:100%;padding:16px;border:1px solid var(--anatomy-faint);border-radius:10px;background:var(--anatomy-card);color:var(--anatomy-text);text-decoration:none;transition:border-color .2s}
-.cat-job:hover,.cat-job:focus-visible{border-color:var(--anatomy-strong)}
+.cat-job:focus-visible{border-color:var(--anatomy-strong);outline:2px solid var(--anatomy-strong);outline-offset:2px}
+@media (hover:hover){.cat-job:hover{border-color:var(--anatomy-strong)}}
 .cat-job strong{font:600 16px/1.3 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong)}
 .cat-meta{font:11px/1.4 var(--anatomy-mono);color:var(--anatomy-muted)}
 .cat-sum{line-height:1.5;font-size:13px}
 .cat-problem{align-self:flex-start;font:11px/1.3 var(--anatomy-mono);padding:4px 7px;border-radius:5px;background:var(--anatomy-faint);color:var(--anatomy-strong)}
 .cat-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
 .cat-tag{font:11px/1 var(--anatomy-mono);padding:5px 7px;border-radius:5px;border:1px solid var(--anatomy-faint);color:var(--anatomy-muted)}
-.cat-tag[data-draft]{border-color:#a8691b;color:#a8691b}
+.cat-tag[data-draft]{border-color:#8a5414;color:#8a5414}
 .cat-tag[data-private]{border-color:var(--anatomy-strong);color:var(--anatomy-strong)}
 .cat-empty{padding:28px 0;color:var(--anatomy-muted)}
 .cat-foot{margin-top:36px;font-size:12px;color:var(--anatomy-muted);line-height:1.5;max-width:70ch}
@@ -133,6 +144,8 @@ const search = root.querySelector("[data-search]");
 const result = root.querySelector("[data-result]");
 const clear = root.querySelector("[data-clear]");
 const empty = root.querySelector("[data-empty]");
+const more = root.querySelector("[data-more]");
+const moreLabel = root.querySelector("[data-more-label]");
 // State: a set of picked values per chip group, plus the search text. Empty set = no filter.
 const state = { type: new Set(), car: new Set(), system: new Set(), level: new Set(), time: new Set(), status: new Set(), q: "" };
 function read() {
@@ -181,6 +194,8 @@ function apply() {
   result.textContent = filtered ? (shown === 1 ? "1 job matches" : shown + " jobs match") : cards.length + " jobs";
   clear.hidden = !filtered;
   empty.hidden = shown > 0;
+  const active = ["type", "car", "system", "level", "status"].reduce((n, k) => n + state[k].size, 0) + (state.time.size && !state.time.has("any") ? 1 : 0);
+  moreLabel.textContent = active ? "Filters (" + active + " on)" : "Filters";
   if (search.value !== state.q) search.value = state.q;
 }
 root.addEventListener("click", (event) => {
@@ -200,7 +215,8 @@ root.addEventListener("click", (event) => {
 });
 search.addEventListener("input", () => { state.q = search.value.trim(); write(); apply(); });
 window.addEventListener("hashchange", () => { read(); apply(); });
-read(); apply();`;
+read(); apply();
+if (moreLabel.textContent !== "Filters") more.open = true;`;
 
   const body = `<div class="cat"><h1>${esc(title)}</h1><p class="cat-lede">Step-by-step trainers for car repairs. Practice a job on screen first, with the torques, sequences and checks quizzed, then take the Garage checklist to the car.</p>${symptoms ? `<p class="cat-links"><a href="${esc(symptomsHref)}">Something wrong with the car? Start from the symptom →</a></p>` : ""}${filters}${sections || "<p>No jobs in this build.</p>"}<p class="cat-empty" data-empty hidden>No jobs match these filters. <button type="button" class="cat-clear" data-clear>Clear filters</button></p><p class="cat-foot">Always check values against the source each job names. Jobs marked Draft have the procedure but no specs loaded yet.</p></div>`;
   if (parts) return { css, body, script: jobs.length ? script : "" };
@@ -229,10 +245,11 @@ export function symptomsPage(symptoms, areas, jobs, { theme = "light", backHref 
     return list.length ? `<section class="sy-area" data-area><h2>${esc(area)}</h2>${list.map(card).join("")}</section>` : "";
   }).join("");
   const css = `
+.iso[data-theme="light"]{--anatomy-muted:#6b6b70}
 .sy h1{font:600 26px/1.2 ui-sans-serif,system-ui,sans-serif;color:var(--anatomy-strong);margin:0 0 6px}
-.sy-back{font:12px var(--anatomy-mono);color:var(--anatomy-muted);text-decoration:none}
+.sy-back{display:inline-flex;align-items:center;min-height:44px;font:12px var(--anatomy-mono);color:var(--anatomy-muted);text-decoration:none}
 .sy-lede{color:var(--anatomy-text);max-width:62ch;line-height:1.55;margin:0 0 18px}
-.sy-search{display:block;width:100%;max-width:420px;font:15px ui-sans-serif,system-ui,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--anatomy-faint);background:var(--anatomy-card);color:var(--anatomy-strong);margin-bottom:8px}
+.sy-search{display:block;width:100%;max-width:420px;min-height:44px;font:16px ui-sans-serif,system-ui,sans-serif;padding:10px 12px;border-radius:8px;border:1px solid var(--anatomy-faint);background:var(--anatomy-card);color:var(--anatomy-strong);margin-bottom:8px}
 .sy-search:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px}
 .sy-area h2{font:11px/1.4 var(--anatomy-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--anatomy-muted);margin:26px 0 10px}
 .sy-card{border:1px solid var(--anatomy-faint);border-radius:10px;background:var(--anatomy-card);padding:14px 16px;margin-bottom:10px}
@@ -244,8 +261,9 @@ export function symptomsPage(symptoms, areas, jobs, { theme = "light", backHref 
 .sy-card ul{margin:0;padding-left:18px;line-height:1.5}
 .sy-causes li{margin-bottom:6px}
 .sy-jobs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.sy-job{font:12px/1 var(--anatomy-mono);padding:6px 8px;border-radius:6px;border:1px solid var(--anatomy-strong);color:var(--anatomy-strong);text-decoration:none}
-.sy-job:hover,.sy-job:focus-visible{background:var(--anatomy-strong);color:var(--anatomy-page)}
+.sy-job{display:inline-flex;align-items:center;min-height:44px;font:12px/1.3 var(--anatomy-mono);padding:6px 12px;-webkit-tap-highlight-color:transparent;border-radius:6px;border:1px solid var(--anatomy-strong);color:var(--anatomy-strong);text-decoration:none}
+.sy-job:focus-visible{outline:2px solid var(--anatomy-strong);outline-offset:2px}
+@media (hover:hover){.sy-job:hover{background:var(--anatomy-strong);color:var(--anatomy-page)}}
 .sy-none{color:var(--anatomy-muted)}
 .sy-foot{margin-top:30px;font-size:12px;color:var(--anatomy-muted);line-height:1.5;max-width:70ch}`;
   const script = `

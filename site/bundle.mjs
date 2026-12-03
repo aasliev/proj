@@ -80,6 +80,14 @@ function pageFor(id) {
   const script = (B.runtime.replace("__DATA__", () => data) + BACK).replace(/<\\/(script)/gi, "<\\\\/$1");
   return B.template.replace("@@TITLE@@", () => escapeHtml(job.title)).replace("@@CSS@@", () => B.css).replace("@@BODY@@", () => job.body).replace("@@SCRIPT@@", () => script);
 }
+// Screen readers and keyboards land on the job's heading when a job opens.
+function focusJob() {
+  const h = frame.contentDocument?.querySelector(".rb-top h1");
+  if (!h) return;
+  h.tabIndex = -1;
+  h.focus({ preventScroll: true });
+}
+frame.addEventListener("load", focusJob);
 let openedFromList = false;
 let shownJob = "";
 let lastView = "catalog";
@@ -92,7 +100,8 @@ function route(fromList) {
       if (shownJob !== m[1]) {
         frame.srcdoc = pageFor(m[1]);
         shownJob = m[1];
-      }
+      } else focusJob();
+      frame.title = B.jobs[m[1]].title;
       openedFromList = fromList;
       frame.hidden = false;
       document.documentElement.style.overflow = "hidden";
