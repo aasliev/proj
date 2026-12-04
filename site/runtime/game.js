@@ -11,7 +11,6 @@ const card = root.querySelector("[data-card]");
 const list = root.querySelector("[data-list]");
 const bar = root.querySelector("[data-bar]");
 const readout = root.querySelector("[data-readout]");
-const modeButtons = [...root.querySelectorAll("[data-mode]")];
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 
 // ---------------------------------------------------------------- state (saved in this browser)
@@ -91,6 +90,32 @@ function markDone(step) {
 // ---------------------------------------------------------------- figure
 // Each figure part is placed, apart (waiting, shifted by its data-apart offset) or hidden.
 // Steps install parts and remove parts; a part's state comes from replaying those events.
+// ---------------------------------------------------------------- phone layout variants
+// Preview builds only (J.variantPreview): try different phone layouts of this page. The choice
+// is remembered across jobs; a stand-alone page also reads ?__variant=.
+const LAYOUTS = [["now", "Current"], ["bar", "Bottom bar"], ["pinned", "Pinned drawing"], ["first", "Task first"]];
+let VARIANT = "now";
+if (J.variantPreview) {
+  let v = new URLSearchParams(location.search).get("__variant");
+  try { v ||= localStorage.getItem("carfix:variant"); } catch (error) { /* storage blocked */ }
+  if (LAYOUTS.some(([id]) => id === v)) VARIANT = v;
+}
+root.dataset.variant = VARIANT;
+const hasBar = () => VARIANT === "bar" || VARIANT === "pinned";
+const plate = root.querySelector(".rb-plate");
+const main = root.querySelector(".rb-main");
+let figOpen = false;
+let sheetOpen = false;
+let sheetHead = null;
+function setSheet(open, returnFocus = true) {
+  sheetOpen = open;
+  root.toggleAttribute("data-sheet", open);
+  const btn = card.querySelector('[data-action="steps"]');
+  btn?.setAttribute("aria-expanded", String(open));
+  if (open) list.querySelector('[aria-current="step"]')?.focus();
+  else if (returnFocus) btn?.focus();
+}
+
 let shownFig = "";
 let frameTimer = 0;
 function partStates(step) {
@@ -268,23 +293,31 @@ function render(fresh = false) {
   const group = D.groups.find((g) => g.id === step.group);
   const done = stepDone(step);
   const tasks = tasksOf(step);
+  // The drawing may sit inside the card ("Task first"); take it out before the card is rewritten.
+  if (plate.parentElement !== main) main.prepend(plate);
   card.innerHTML = `
     <p class="rb-kicker">${esc(group.name)} · step ${S.step + 1} of ${all.length}</p>
     <h2>${esc(step.title)}</h2>
+    ${VARIANT === "first" ? `<button type="button" class="rb-btn rb-figtoggle" data-action="figure" aria-expanded="${figOpen}" aria-controls="rb-plate">${figOpen ? "Hide drawing" : "Show drawing"}</button><div class="rb-figslot"></div>` : ""}
     <p class="rb-say">${esc(step.say)}</p>
     <p class="rb-ref">${esc(refLine(step.ref))}</p>
     ${tasks.map((task) => `<section class="rb-task" ${taskDone(step, task) ? "data-done" : ""}>${VIEWS[task.type](step, task)}</section>`).join("")}
-    <div class="rb-nav"><button type="button" class="rb-btn" data-go="-1" ${S.step === 0 ? "disabled" : ""}>Back</button><span class="rb-state">${done ? "Step complete" : garage() ? "Check off as you go" : "Answer every task to continue"}</span><button type="button" class="rb-btn rb-primary" data-go="1" ${S.step === all.length - 1 || (!done && !garage()) ? "disabled" : ""}>Next step</button></div>`;
+    <div class="rb-nav"><button type="button" class="rb-btn" data-go="-1" ${S.step === 0 ? "disabled" : ""}>Back</button><span class="rb-state">${done ? "Step complete" : garage() ? "Check off as you go" : "Answer every task to continue"}</span>${hasBar() ? `<button type="button" class="rb-btn rb-stepsbtn" data-action="steps" aria-expanded="${sheetOpen}" aria-controls="rb-steps">Steps <span class="rb-stepsnum">${S.step + 1}/${all.length}</span></button>` : ""}<button type="button" class="rb-btn rb-primary" data-go="1" ${S.step === all.length - 1 || (!done && !garage()) ? "disabled" : ""}>Next step</button></div>`;
+  if (VARIANT === "first") {
+    card.querySelector(".rb-figslot").append(plate);
+    plate.hidden = !figOpen;
+  } else plate.hidden = false;
   renderFigure(step, fresh);
   list.innerHTML = D.groups.map((g) => {
     const items = all.map((s, i) => [s, i]).filter(([s]) => s.group === g.id);
     if (!items.length) return "";
     return `<div class="rb-group"><h3>${esc(g.name)}</h3><ol>${items.map(([s, i]) => `<li><button type="button" class="rb-step" data-jump="${i}" ${i === S.step ? "aria-current=\"step\"" : ""} ${S.done[s.id] ? "data-done" : ""}><span class="rb-dot" aria-hidden="true"></span>${esc(s.title)}${S.done[s.id] ? `<span class="rb-sr"> (done)</span>` : ""}</button></li>`).join("")}</ol></div>`;
   }).join("");
+  if (sheetHead) list.prepend(sheetHead);
   const count = all.filter((s) => S.done[s.id]).length;
   bar.style.setProperty("--p", `${(count / all.length) * 100}%`);
-  readout.textContent = `${count}/${all.length} steps done${S.mistakes ? ` · ${S.mistakes} wrong answer${S.mistakes === 1 ? "" : "s"}` : ""}`;
-  modeButtons.forEach((b) => b.toggleAttribute("data-on", b.dataset.mode === S.mode));
+  readout.textContent = `${count}/${all.length} steps done${S.mistakes ? ` · ${S.mistakes} wrong answer${S.mistakes === 1 ? "" : "s"}` : ""}${hasBar() ? ` · ${garage() ? "Garage" : "Practice"} mode` : ""}`;
+  root.querySelectorAll("[data-mode]").forEach((b) => b.toggleAttribute("data-on", b.dataset.mode === S.mode));
   root.dataset.mode = S.mode;
 }
 
@@ -381,7 +414,17 @@ root.addEventListener("click", (event) => {
   if (t.dataset.jump) {
     S.step = Number(t.dataset.jump);
     save();
-    return render(true);
+    render(true);
+    if (sheetOpen) setSheet(false);
+    return;
+  }
+  if (t.dataset.action === "steps") return setSheet(!sheetOpen);
+  if (t.dataset.action === "close-steps") return setSheet(false);
+  if (t.dataset.action === "figure") {
+    figOpen = !figOpen;
+    render(true);
+    card.querySelector('[data-action="figure"]')?.focus();
+    return;
   }
   if (t.dataset.mode) {
     S.mode = t.dataset.mode;
@@ -413,6 +456,7 @@ root.addEventListener("click", (event) => {
   if (t.dataset.action === "close-log") root.querySelector("[data-log]")?.remove();
 });
 root.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && sheetOpen) return setSheet(false);
   if ((event.key === "Enter" || event.key === " ") && event.target.matches("[data-order]")) {
     event.preventDefault();
     event.target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
@@ -487,4 +531,38 @@ function printSheet() {
 window.addEventListener("beforeprint", printSheet);
 
 if (ENV.print === false) root.querySelector('[data-action="print"]')?.remove();
+// The steps sheet needs its own close button and a backdrop that closes it.
+list.insertAdjacentHTML("afterbegin", `<div class="rb-sheethead"><div class="rb-sheetrow"><span>All steps</span><button type="button" class="rb-btn" data-action="close-steps">Close</button></div><div class="rb-sheetrow"><div class="rb-modes" role="group" aria-label="Mode"><button type="button" class="rb-mode" data-mode="game">Practice</button><button type="button" class="rb-mode" data-mode="garage">Garage</button></div><p class="rb-sheethint">Practice quizzes you. Garage shows every value as a checklist.</p></div></div>`);
+sheetHead = list.firstElementChild;
+root.insertAdjacentHTML("beforeend", `<div class="rb-backdrop" data-action-backdrop></div>`);
+root.querySelector("[data-action-backdrop]").addEventListener("click", () => setSheet(false));
+if (J.variantPreview) buildPicker();
+
+// The variant switcher: deliberately not styled like the app, so it isn't judged with it.
+function buildPicker() {
+  const box = document.createElement("div");
+  box.className = "variant-picker-select";
+  box.innerHTML = `<select aria-label="Phone layout"><optgroup label="Structure">${LAYOUTS.map(([id, label]) => `<option value="${id}" ${id === VARIANT ? "selected" : ""}>${label}</option>`).join("")}</optgroup></select><svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4" /></svg>`;
+  root.prepend(box);
+  const select = box.querySelector("select");
+  const choose = (id) => {
+    VARIANT = id;
+    root.dataset.variant = id;
+    select.value = id;
+    try { localStorage.setItem("carfix:variant", id); } catch (error) { /* storage blocked */ }
+    const url = new URL(location.href);
+    if (url.protocol.startsWith("http") || url.protocol === "file:") { url.searchParams.set("__variant", id); history.replaceState(null, "", url); }
+    setSheet(false, false);
+    render(true);
+  };
+  select.addEventListener("change", () => choose(select.value));
+  document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (event.target.closest("input, textarea, select, [contenteditable]")) return;
+    const i = LAYOUTS.findIndex(([id]) => id === VARIANT);
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") { event.preventDefault(); choose(LAYOUTS[(i + 1) % LAYOUTS.length][0]); }
+    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") { event.preventDefault(); choose(LAYOUTS[(i - 1 + LAYOUTS.length) % LAYOUTS.length][0]); }
+    else if (event.key === "h" || event.key === "H") box.hidden = !box.hidden;
+  });
+}
 render(true);

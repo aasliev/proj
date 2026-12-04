@@ -130,3 +130,52 @@
 @media (max-width:820px){
   .rb-entry input,.rb-table input,.rb-log textarea{font-size:1rem}
 }
+/* Draft note: one line, the rest on request */
+.rb-draft summary{cursor:pointer;min-height:24px;color:var(--anatomy-text)}
+.rb-draft p{margin:8px 0 0}
+/* Steps sheet parts: hidden except when the list is open as a sheet */
+.rb-sheethead,.rb-backdrop{display:none}
+.rb-stepsnum{font:12px var(--anatomy-mono);font-variant-numeric:tabular-nums;color:var(--anatomy-muted);margin-inline-start:4px}
+.rb-figtoggle{margin:0 0 10px}
+.rb-figslot .rb-plate{margin:0 0 12px}
+
+/* ---- Phone layout variants (preview builds set data-variant on .rb) ---- */
+@media (max-width:820px){
+  /* Bottom bar and Pinned drawing: Back, Steps and Next fixed at the bottom */
+  .rb[data-variant="bar"],.rb[data-variant="pinned"]{padding-bottom:calc(118px + env(safe-area-inset-bottom,0px))}
+  .rb[data-variant="bar"] .rb-nav,.rb[data-variant="pinned"] .rb-nav{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;display:grid;grid-template-columns:auto 1fr auto;gap:6px 8px;background:var(--anatomy-page);border-top:1px solid var(--anatomy-lo);padding:8px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .rb[data-variant="bar"] .rb-state,.rb[data-variant="pinned"] .rb-state{grid-column:1/-1;grid-row:1;text-align:center}
+  .rb[data-variant="bar"] .rb-stepsbtn,.rb[data-variant="pinned"] .rb-stepsbtn{justify-self:center}
+  .rb[data-variant="bar"] .rb-figure svg{max-height:30vh}
+  .rb[data-variant="bar"] .rb-main,.rb[data-variant="pinned"] .rb-main{gap:12px}
+  /* the step list lives in the sheet, opened from the Steps button */
+  .rb[data-variant="bar"]:not([data-sheet]) .rb-list,.rb[data-variant="pinned"]:not([data-sheet]) .rb-list{display:none}
+  .rb[data-sheet] .rb-list{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:1fr;gap:14px;max-height:75vh;overflow-y:auto;overscroll-behavior:contain;margin:0;background:var(--anatomy-card);border-radius:14px 14px 0 0;box-shadow:0 -8px 30px rgb(0 0 0 / .18);padding:0 max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+  .rb[data-sheet] .rb-sheethead{display:grid;gap:8px;position:sticky;top:0;z-index:1;background:var(--anatomy-card);padding:10px 0;border-bottom:1px solid var(--anatomy-faint)}
+  .rb-sheetrow{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;color:var(--anatomy-strong)}
+  .rb-sheetrow .rb-modes{flex:none}
+  .rb-sheethint{margin:0;font-size:12px;font-weight:400;color:var(--anatomy-muted);line-height:1.4}
+  /* Compact header for the three new layouts ("Current" keeps today's header) */
+  .iso-page:has(> .rb:not([data-variant="now"])){margin-top:8px}
+  .rb:not([data-variant="now"]) > p:has(.rb-back){margin:0}
+  .rb:not([data-variant="now"]) .rb-top{gap:6px 12px;margin-bottom:8px}
+  .rb:not([data-variant="now"]) .rb-top h1{font-size:18px}
+  .rb:not([data-variant="now"]) .rb-draft{padding:6px 12px;margin-bottom:10px}
+  .rb[data-variant="bar"] .rb-top .rb-modes,.rb[data-variant="bar"] .rb-top .rb-modehint,.rb[data-variant="pinned"] .rb-top .rb-modes,.rb[data-variant="pinned"] .rb-top .rb-modehint{display:none}
+  .rb[data-variant="first"] .rb-top{grid-template-columns:auto minmax(0,1fr);align-items:center}
+  .rb[data-variant="first"] .rb-title,.rb[data-variant="first"] .rb-progress{grid-column:1/-1}
+  .rb[data-variant="first"] .rb-modehint{grid-column:auto;margin:0;font-size:12px;line-height:1.35}
+  .rb[data-sheet] .rb-backdrop{display:block;position:fixed;inset:0;z-index:30;background:rgb(0 0 0 / .35)}
+  /* Pinned drawing: the drawing stays at the top while the tasks scroll under it */
+  .rb[data-variant="pinned"] .rb-plate{position:sticky;top:0;z-index:10;padding:4px;box-shadow:0 6px 12px -8px rgb(0 0 0 / .25)}
+  .rb[data-variant="pinned"] .rb-figure svg{max-height:26vh}
+  /* Task first: no fixed bars, the drawing only when asked for */
+  .rb[data-variant="first"] .rb-top h1{font-size:18px}
+  .rb[data-variant="first"] .rb-figure svg{max-height:40vh}
+}
+/* The switcher for preview builds: deliberately outside the app's design system */
+.variant-picker-select{position:relative;display:block;width:max-content;max-width:100%;margin:0 0 10px;color:#fff}
+.variant-picker-select[hidden]{display:none}
+.variant-picker-select select{all:unset;box-sizing:border-box;display:block;max-width:100%;min-height:44px;padding:14px 36px 14px 16px;border-radius:999px;background:rgb(20 20 20 / .92);box-shadow:inset 0 0 0 1px rgb(255 255 255 / .1);font:500 13px/16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;cursor:pointer}
+.variant-picker-select select:focus-visible{outline:2px solid rgb(20 20 20);outline-offset:2px}
+.variant-picker-select svg{position:absolute;top:50%;right:14px;translate:0 -50%;pointer-events:none;color:rgb(255 255 255 / .6)}

@@ -19,6 +19,8 @@ import { SYMPTOMS, AREAS } from "./symptoms.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC = process.argv.includes("--public");
 const ARTIFACT = process.argv.includes("--artifact");
+// --variants: a preview with a switcher for trying phone layouts of the job page.
+const VARIANTS = process.argv.includes("--variants");
 // Addresses inside the page. A claude.ai page only passes plain #names, so it gets those.
 const R = ARTIFACT
   ? { job: (id) => `#job-${id}`, list: "#list", symptoms: "#symptoms", jobRe: "^#job-([\\w-]+)$", symRe: "^#symptoms", filters: null }
@@ -38,7 +40,7 @@ for (const dir of readdirSync(join(HERE, "jobs")).sort()) {
   if (PUBLIC && meta.private) continue;
   const data = build();
   checkJob(meta, data);
-  const parts = jobPage(meta, data, { theme, back: "#", parts: true, env: ARTIFACT ? { download: false, print: false } : undefined });
+  const parts = jobPage(meta, data, { theme, back: "#", parts: true, env: ARTIFACT ? { download: false, print: false } : undefined, variantPreview: VARIANTS });
   shared ??= { css: parts.css, runtime: parts.runtime };
   // Replace each drawing with a token pointing into one shared table.
   const figures = {};
@@ -140,21 +142,21 @@ mkdirSync(join(HERE, "dist"), { recursive: true });
 
 if (ARTIFACT) {
   // A page fragment: claude.ai adds the html/head/body skeleton when it publishes.
-  const dir = join(HERE, "dist", "artifact");
+  const dir = join(HERE, "dist", VARIANTS ? "artifact-variants" : "artifact");
   mkdirSync(dir, { recursive: true });
   const base = `
 :root{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:#f2f2ef;color:#57575a;font:14px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 .iso-page{max-width:1000px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}`;
-  const fragment = `<title>A4 Repair Trainer</title>
+  const fragment = `<title>${VARIANTS ? "A4 Trainer Layouts" : "A4 Repair Trainer"}</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>${k.ISO_CSS}${base}${css}</style>
 <div class="iso" data-theme="light"><main class="iso-page">${views}</main></div>
 <script type="module">${script.replace(/<\/(script)/gi, "<\\/$1")}</script>`;
   writeFileSync(join(dir, "index.html"), fragment);
   writeFileSync(join(dir, "bundle.json"), JSON.stringify(payload));
-  console.log("wrote site/dist/artifact/index.html", `${(fragment.length / 1024).toFixed(0)} KB`, "+ bundle.json", `${(JSON.stringify(payload).length / 1024 / 1024).toFixed(1)} MB`, `${listed.length} jobs`);
+  console.log(`wrote site/dist/${VARIANTS ? "artifact-variants" : "artifact"}/index.html`, `${(fragment.length / 1024).toFixed(0)} KB`, "+ bundle.json", `${(JSON.stringify(payload).length / 1024 / 1024).toFixed(1)} MB`, `${listed.length} jobs`);
 } else {
   const body = `${views}<script type="application/json" id="bundle">${json}</script>`;
   const page = k.pageHtml({ title: "Car fixes", theme, body: `<style>${css}</style>${body}`, script, width: 1000 });

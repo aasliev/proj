@@ -24,9 +24,9 @@ export function checkJob(meta, data) {
   }
 }
 
-export function jobPage(meta, data, { theme = "light", back = "", parts = false, env } = {}) {
+export function jobPage(meta, data, { theme = "light", back = "", parts = false, env, variantPreview = false } = {}) {
   checkJob(meta, data);
-  const job = { id: meta.id, title: meta.title, vehicleLine: meta.vehicleLine, source: meta.source, storageKey: meta.storageKey, status: meta.status, ...(env ? { env } : {}) };
+  const job = { id: meta.id, title: meta.title, vehicleLine: meta.vehicleLine, source: meta.source, storageKey: meta.storageKey, status: meta.status, ...(env ? { env } : {}), ...(variantPreview ? { variantPreview: true } : {}) };
   const CSS = readFileSync(join(RUNTIME, "game.css"), "utf8");
   const RUNTIME_JS = readFileSync(join(RUNTIME, "game.js"), "utf8");
   const GAME = RUNTIME_JS.replace("__DATA__", () => JSON.stringify({ job, ...data }));
@@ -40,12 +40,12 @@ export function jobPage(meta, data, { theme = "light", back = "", parts = false,
     <p class="rb-modehint">Practice quizzes you. Garage shows every value as a checklist.</p>
     <div class="rb-progress"><div class="rb-bar" data-bar aria-hidden="true"></div><p class="rb-readout" data-readout aria-live="polite"></p></div>
   </header>
-  ${meta.draftNote ? `<p class="rb-draft"><strong>Draft.</strong> ${esc(meta.draftNote.replace(/^Draft:\s*/, ""))}</p>` : ""}
+  ${meta.draftNote ? `<details class="rb-draft"><summary><strong>Draft:</strong> specs not loaded yet</summary><p>${esc(meta.draftNote.replace(/^Draft:\s*/, ""))}</p></details>` : ""}
   <div class="rb-main">
-    <div class="iso-plate rb-plate"><div class="rb-figure" data-figure></div></div>
+    <div class="iso-plate rb-plate" id="rb-plate"><div class="rb-figure" data-figure></div></div>
     <article class="rb-card" data-card aria-live="polite"></article>
   </div>
-  <nav class="rb-list" data-list aria-label="Steps"></nav>
+  <nav class="rb-list" id="rb-steps" data-list aria-label="Steps"></nav>
   <div class="rb-actions"><button type="button" class="rb-btn" data-action="export">Export measurements</button><button type="button" class="rb-btn" data-action="print">Print checklist</button><button type="button" class="rb-btn" data-action="reset">Reset progress</button></div>
   <p class="rb-legal">${esc(legal)}</p>
   <div class="rb-print" data-print></div>
